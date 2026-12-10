@@ -328,12 +328,20 @@
       }
       .home-fab:focus-visible { outline: 2px solid var(--ink-soft); outline-offset: 2px; }
 
-      .timerbar {
-        height: 11px; background: var(--timer-track);
-        border: 1.5px solid var(--timer-edge);
-        border-radius: 999px; overflow: hidden; margin-top: 12px; display: none;
+      /* 计时条与倒计时合并成一行（2026-12-10 鼹鼠定，多邻国式）：
+         进度条 flex:1 占满剩余宽，右侧紧跟「⏰ 配餐剩 X 秒」；
+         整行只在配餐计时期间出现（.timer-row.on），其余阶段不占位。 */
+      .timer-row {
+        display: none; align-items: center; gap: 8px;
+        margin-top: 12px; min-height: 19px;
+        font-size: 13px; font-weight: 700; color: #7D5F5B; white-space: nowrap;
       }
-      .timerbar.on { display: block; }
+      .timer-row.on { display: flex; }
+      .timerbar {
+        flex: 1 1 auto; height: 11px; background: var(--timer-track);
+        border: 1.5px solid var(--timer-edge);
+        border-radius: 999px; overflow: hidden;
+      }
       .timerbar i {
         display: block; height: 100%; width: 100%; background: var(--timer-rose);
         border-radius: 999px; transition: width 0.1s linear;
@@ -341,14 +349,6 @@
       .timerbar.low { border-color: var(--bad); }
       .timerbar.low i { background: var(--bad); animation: timer-pulse 0.6s ease-in-out infinite; }
       @keyframes timer-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
-      /* 进度条下方一行只留右侧倒计时；「别理羽毛和手机」的提醒归猫说，
-         并进配餐开场的气泡，不在这行占位。
-         行高常驻占位，计时停下时整行清空也不跳动。 */
-      .timer-row {
-        display: flex; align-items: center; justify-content: flex-end;
-        margin-top: 6px; min-height: 19px;
-        font-size: 13px; font-weight: 700; color: #7D5F5B; white-space: nowrap;
-      }
       .timer-num { text-align: right; flex: 0 0 auto; }
       .timer-num.low { color: var(--bad); font-weight: 800; }
 
@@ -997,8 +997,7 @@
           <input type="range" id="bgm-vol" min="0" max="16" step="1" value="4" aria-label="背景音乐音量（0 至 16）" />
           <span class="bgm-val" id="bgm-val">4%</span>
         </div>
-        <div class="timerbar" id="timerbar"><i id="timerfill"></i></div>
-        <div class="timer-row"><span class="timer-num" id="timernum"></span></div>
+        <div class="timer-row" id="timerwrap"><div class="timerbar" id="timerbar"><i id="timerfill"></i></div><span class="timer-num" id="timernum"></span></div>
 
         <div class="stage" id="stage">
           <div class="cat-row">
@@ -1639,14 +1638,15 @@
       var timerInt = null, timerLeft = 0;
       function stopTimer() {
         if (timerInt) { clearInterval(timerInt); timerInt = null; }
-        $("timerbar").classList.remove("on", "low");
+        $("timerwrap").classList.remove("on");
+        $("timerbar").classList.remove("low");
         $("timernum").textContent = "";
         $("timernum").classList.remove("low");
       }
       // 通用倒计时：每 0.1 秒递减一次，不依赖系统时钟
       function runTimer(duration, label, onDone, epoch) {
         stopTimer();
-        $("timerbar").classList.add("on");
+        $("timerwrap").classList.add("on");
         timerLeft = duration;
         function render() {
           var left = Math.max(0, timerLeft);
