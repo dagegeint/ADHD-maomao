@@ -153,9 +153,10 @@
       .step p b { color: var(--ink); font-weight: 800; }
       .step p span { color: var(--ink-soft); font-size: 15px; font-weight: 600; margin-left: 2px; }
 
-      /* 开局一句提示：90 分以上可解锁庆祝。只是提示、不是按钮——
+      /* 开始接单的补充信息（次级）：90 分以上有礼物。只是提示、不是按钮——
          没有胶囊边框、没有禁用标记，鼠标也不变手型；点它文字摆一下，
-         呈现点不动的样子，所以不用 disabled 属性（那会连点击都吞掉） */
+         呈现点不动的样子，所以不用 disabled 属性（那会连点击都吞掉）。
+         （2026-12-11 鼹鼠定：首屏这句先下掉，样式保留、以后要加回来只恢复 HTML 即可。） */
       .confetti-hint {
         display: block;
         margin: 12px auto 0; padding: 6px 12px; min-height: 40px;
@@ -329,8 +330,10 @@
       .home-fab:focus-visible { outline: 2px solid var(--ink-soft); outline-offset: 2px; }
 
       /* 计时条与倒计时合并成一行（2026-12-10 鼹鼠定，多邻国式）：
-         进度条 flex:1 占满剩余宽，右侧紧跟「⏰ 配餐剩 X 秒」；
-         整行只在配餐计时期间出现（.timer-row.on），其余阶段不占位。 */
+         左侧沙漏 icon（全阶段统一 ⏳，不用闹钟），中间进度条 flex:1，
+         右侧只留秒数（20 秒 / 3 秒）；秒数定宽 36px 右对齐，
+         1 位数与 2 位数都不动进度条。
+         整行只在计时期间出现（.timer-row.on），其余阶段不占位。 */
       .timer-row {
         display: none; align-items: center; gap: 8px;
         margin-top: 12px; min-height: 19px;
@@ -349,7 +352,8 @@
       .timerbar.low { border-color: var(--bad); }
       .timerbar.low i { background: var(--bad); animation: timer-pulse 0.6s ease-in-out infinite; }
       @keyframes timer-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.65; } }
-      .timer-num { text-align: right; flex: 0 0 auto; }
+      .timer-ic { flex: 0 0 auto; font-size: 15px; line-height: 1; }
+      .timer-num { text-align: right; flex: 0 0 auto; width: 36px; }
       .timer-num.low { color: var(--bad); font-weight: 800; }
 
       /* 去掉外层大套框：让白底黑框元素直接落在 #F8DBD8 粉底上 */
@@ -395,11 +399,6 @@
         border-bottom: 1.5px solid var(--bubble-edge);
         transform: rotate(45deg);
       }
-      .phone-slot {
-        flex: 0 0 54px; width: 54px; height: 54px; margin-left: auto;
-        display: flex; align-items: center; justify-content: center;
-      }
-
       /* Ticket (receipt) */
       .ticket {
         background: var(--paper);
@@ -535,29 +534,31 @@
         font-size: 11px; font-weight: 900; line-height: 20px; text-align: center;
       }
 
-      /* Distractions：黑白手绘逗猫羽毛（纯白羽片 + 墨黑描边 + 硬边轻投影） */
-      .butterfly {
-        position: absolute; z-index: 30; width: 64px; height: 64px; padding: 0;
-        background: transparent; border: none;
-        display: none; align-items: center; justify-content: center;
+      /* 逗猫棒：杆 + 线画在 pointer-events:none 的画布上（绝不挡点菜），
+         羽毛是画布上方的透明命中按钮（唯一可点部位，76px 命中区）。
+         羽毛本体由画布按玩具页同款画法绘制（3 片白羽 + 橘红珠子）。
+         合金杆横着放在猫行右端手机旧位置（杆根钉右缘、杆尖只伸到
+         猫气泡右缘 + 16px，不压气泡），绳从杆尖垂直垂下、红珠静止在
+         第一排右卡菜名底边下方约 12px，且羽尖不盖第二排右卡菜品图；
+         位置由 JS 按舞台尺寸与实测气泡、菜名、图顶边算。 */
+      #wand-canvas {
+        position: absolute; inset: 0; width: 100%; height: 100%; z-index: 20;
+        pointer-events: none; display: none;
+      }
+      #wand-canvas.on { display: block; }
+      .wand-btn {
+        position: absolute; z-index: 30; width: 76px; height: 76px;
+        margin: -38px 0 0 -38px; padding: 0;
+        background: transparent; border: none; display: none;
+        touch-action: none; cursor: grab;
         will-change: left, top;
       }
-      .butterfly.on { display: flex; }
-      .butterfly .wing {
-        display: inline-flex; align-items: center; justify-content: center;
-        width: 54px; height: 54px;
-        filter: drop-shadow(2px 3px 0 var(--ink));
-        animation: flutter 1.05s ease-in-out infinite alternate;
-      }
-      .butterfly .wing svg { width: 100%; height: 100%; display: block; overflow: visible; }
-      @keyframes flutter {
-        from { transform: translateY(-2px) rotate(-13deg); }
-        to { transform: translateY(3px) rotate(11deg); }
-      }
+      .wand-btn.on { display: block; }
+      .wand-btn.grabbing { cursor: grabbing; }
 
       /* 干扰手机直接用苹果手机 emoji 📱 本体，与菜品 emoji 同一视觉语言：
-         不再套黑色大框、也不描红边，整体明显变小；槽位尺寸不变常驻占位，
-         猫和气泡不跟着跳。静态扶正放平，只在来电抖动时短暂偏转。 */
+         不再套黑色大框、也不描红边，整体明显变小；手机住在配餐篮条里、
+         只在配餐阶段出现，猫和气泡不跟着跳。静态扶正放平，只在来电抖动时短暂偏转。 */
       .phone {
         position: relative; z-index: 31;
         width: 36px; height: 36px; padding: 0;
@@ -565,7 +566,11 @@
         transform: rotate(0deg);
         display: none; align-items: center; justify-content: center;
       }
-      .phone-em { font-size: 32px; line-height: 1; display: block; }
+      /* 篮条里的手机：缩到篮条高度（按钮 27px、emoji 23px、99+ 角标同比缩小），
+         抖动动画与 z-index 沿用通用 .phone 规则；.tray .phone 特异度高于
+         430px 档的通用 .phone 规则，两档不冲突。 */
+      .tray .phone { width: 27px; height: 27px; font-size: 23px; flex: 0 0 auto; }
+      .tray .phone .dot { top: -4px; right: -7px; font-size: 8px; padding: 0 3px; }
       .phone.on { display: flex; }
       .phone.buzzing { animation: buzz 0.12s linear infinite; }
       .phone:focus-visible { outline: 2px solid var(--ink-soft); outline-offset: 2px; border-radius: 10px; }
@@ -820,9 +825,6 @@
         #cat-face[data-cat-state="fierce"] img, #cat-face[data-cat-state="normal"] img { transform: translateY(2.2px); }
         #cat-face[data-cat-state="anxious"] img { transform: translateY(-1px) scale(1.188); }
         .bubble { padding: 9px 13px; font-size: 14px; }
-        .phone-slot { flex: 0 0 50px; width: 50px; height: 50px; }
-        .phone { width: 34px; height: 34px; }
-        .phone-em { font-size: 30px; }
         .ticket { padding: 22px 14px; }
         .ticket li { padding: 9px 12px; }
         .change-banner { padding: 18px 16px; margin-bottom: 18px; }
@@ -905,7 +907,7 @@
       .save-fail-card .btn-main { margin-top: 16px; font-size: 16px; padding: 12px; min-height: 48px; }
 
       @media (prefers-reduced-motion: reduce) {
-        .hero .cat, .end-card .cat, .hero-meow, .butterfly .wing, .phone.buzzing, .feedback .big.ride, .confetti-hint.swing .hint-text, .confetti-celebrate.pop, .rating-party.nudge, .rating-party.pop, .timerbar.low i, .mode-btn .mode-ic.poke { animation: none; }
+        .hero .cat, .end-card .cat, .hero-meow, .phone.buzzing, .feedback .big.ride, .confetti-hint.swing .hint-text, .confetti-celebrate.pop, .rating-party.nudge, .rating-party.pop, .timerbar.low i, .mode-btn .mode-ic.poke { animation: none; }
         .mode-thumb { transition: none; }
         .float-minus { animation-duration: 0.01s; }
         .screen.on { animation: none; }
@@ -958,12 +960,9 @@
                 <circle cx="40.5" cy="22.2" r="1" fill="currentColor" stroke="none"/>
               </svg>
             </span>
-            <p><b>别分心</b> <span>→ 羽毛、手机别点</span></p>
+            <p><b>别分心</b> <span>→ 逗猫棒、手机别点</span></p>
           </div>
         </div>
-        <button class="confetti-hint" id="btn-confetti-hint" type="button" aria-disabled="true" aria-label="提示：90 分以上，猫师傅送庆祝">
-          <span class="hint-text">90 分以上，猫师傅送庆祝🎉</span>
-        </button>
         <div class="mode-wrap">
           <div class="mode-switch" id="mode-switch" role="group" aria-label="难度模式">
             <span class="mode-thumb" aria-hidden="true"></span>
@@ -997,16 +996,16 @@
           <input type="range" id="bgm-vol" min="0" max="16" step="1" value="4" aria-label="背景音乐音量（0 至 16）" />
           <span class="bgm-val" id="bgm-val">4%</span>
         </div>
-        <div class="timer-row" id="timerwrap"><div class="timerbar" id="timerbar"><i id="timerfill"></i></div><span class="timer-num" id="timernum"></span></div>
+        <div class="timer-row" id="timerwrap"><span class="timer-ic" id="timeric">⏳</span><div class="timerbar" id="timerbar"><i id="timerfill"></i></div><span class="timer-num" id="timernum"></span></div>
 
         <div class="stage" id="stage">
           <div class="cat-row">
             <span class="cat-face cat-slot" id="cat-face" aria-hidden="true"></span>
             <div class="bubble" id="cat-say">新订单来啦！</div>
-            <span class="phone-slot"><button class="phone" id="phone" type="button" aria-label="手机（别点它）"><span class="phone-em" aria-hidden="true">📱</span><span class="dot">99+</span></button></span>
           </div>
           <div id="phase-area"></div>
-          <button class="butterfly" id="butterfly" type="button" aria-label="羽毛（别点它）"><span class="wing" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none" stroke="#171615" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 46C13.5 34 19 21 28 16.5L26 23L33 14C39.5 10.5 47 8.5 54 9.5C52.5 17 48.5 25.5 42 32L36.5 31L40.5 35.5C34 43 26 47 18 46Z" fill="#FFFFFF"/><path d="M9 55C18.5 45.5 31.5 31 50 13.5"/><path d="M27 37L34 38.5M34 29L30 23.5M40 23L45.5 24" stroke-width="2.2"/></svg></span></button>
+          <canvas id="wand-canvas" aria-hidden="true"></canvas>
+          <button class="wand-btn" id="wand" type="button" aria-label="逗猫棒（别点它）"></button>
           <div class="toast" id="toast" role="status"></div>
         </div>
       </section>
@@ -1166,7 +1165,7 @@
       /* 100 分制：格数 40 + 完成 20 + 操作 40 = 100，60 分及格。
          不设速度分：进度条内配完就是配完，快慢不再另算；
          慢到进度条走完就是超时，超时一单 −4（那单的完成分没了）。
-         扣分全是平价、不阶梯：点错一次 −3，分心（点中蝴蝶/手机）一次 −2，
+         扣分全是平价、不阶梯：点错一次 −3，分心（点中逗猫棒/手机）一次 −2，
          都从操作分 40 里扣、扣完为止。 */
       var SHELF_PTS = { 0: 0, 1: 5, 2: 9, 3: 10, 4: 16, 5: 23, 6: 31, 7: 40, 8: 40 }; // 货架格数 → 格数分（3→7 每升一格多给 6/7/8/9，越难越值钱；7、8 同值封顶，8 格的回报走超额 +20）
       var OPERATION_PTS = 40;    // 操作分满分，点错/分心从这里扣
@@ -1364,8 +1363,8 @@
           target: [],         // 本单目标菜名（改单后）
           picked: [],
           wrongTaps: 0,       // 本单点错次数（与本单分心一起实时驱动猫脸，下一单清零）
-          orderDistracts: 0,  // 本单分心次数（蝴蝶/手机各最多计 1，与本单点错一起实时驱动猫脸）
-          orderDistractHits: { butterfly: false, phone: false },
+          orderDistracts: 0,  // 本单分心次数（逗猫棒/手机各最多计 1，与本单点错一起实时驱动猫脸）
+          orderDistractHits: { wand: false, phone: false },
           phase: "idle",      // 本单走到哪一步：memorize → changed → pick → done，每步只许进一次
           epoch: 0            // 阶段令牌，防旧计时器串扰
         };
@@ -1586,7 +1585,7 @@
         document.body.classList.toggle("bg-game", id !== "screen-start");
         window.scrollTo(0, 0);
       }
-      /* 局内猫脸阶梯：按本单错误数（本单点错 + 本单分心，蝴蝶/手机各最多计 1）实时分档，
+      /* 局内猫脸阶梯：按本单错误数（本单点错 + 本单分心，逗猫棒/手机各最多计 1）实时分档，
          配餐中每犯一次错立刻变脸，不等本单结束；表情保持到本单反馈结束，下一单发任务时重置笑脸。
          本单 0 错 = excited 笑脸；1 错 = sad 瘪嘴；2 错 = fierce 生气凶脸；
          3 错及以上 = anxious 惊恐大眼脸（最差档，停在这里）。
@@ -1644,14 +1643,14 @@
         $("timernum").classList.remove("low");
       }
       // 通用倒计时：每 0.1 秒递减一次，不依赖系统时钟
-      function runTimer(duration, label, onDone, epoch) {
+      function runTimer(duration, onDone, epoch) {
         stopTimer();
         $("timerwrap").classList.add("on");
         timerLeft = duration;
         function render() {
           var left = Math.max(0, timerLeft);
           $("timerfill").style.width = (left / duration * 100) + "%";
-          $("timernum").textContent = label + " " + Math.ceil(left) + " 秒";
+          $("timernum").textContent = Math.ceil(left) + " 秒";
           var low = left <= 3.05;
           $("timerbar").classList.toggle("low", low);
           $("timernum").classList.toggle("low", low);
@@ -1667,73 +1666,639 @@
       }
 
       /* ================= 干扰物 ================= */
-      var flyRAF = null, flyTmo = null, buzzInt = null, buzzTmo = null;
+      var buzzInt = null, buzzTmo = null;
       function stopDistractions() {
-        if (flyRAF) { cancelAnimationFrame(flyRAF); flyRAF = null; }
-        if (flyTmo) { clearTimeout(flyTmo); flyTmo = null; }
+        hideWand();
         if (buzzInt) { clearInterval(buzzInt); buzzInt = null; }
         if (buzzTmo) { clearTimeout(buzzTmo); buzzTmo = null; }
-        $("butterfly").classList.remove("on");
-        $("phone").classList.remove("on", "buzzing");
+        // 手机只在配餐篮条里、每单重建，单与单之间可能根本不在 DOM 里
+        var ph = $("phone");
+        if (ph) ph.classList.remove("on", "buzzing");
       }
-      function startButterfly(epoch) {
-        var el = $("butterfly"), stage = $("stage");
-        var nextDir = Math.random() < 0.5 ? 1 : -1;
+      /* ================= 逗猫棒（替代旧羽毛的干扰物） ================= */
+      /* Verlet 链移植自玩具页「逗猫棒试玩」同一套实现（不要从零重写物理）：
+         点 0..ROD_END 是合金杆（硬、抗弯、形状记忆，杆身不波动），其余是绳
+         （只剩距离约束 + 重力，柔软下垂），末点挂羽毛。游戏里重力恒为正下方，
+         不接任何方向传感器、不做任何权限检测（2026-12-11 鼹鼠定：iPhone 要弹
+         权限、安卓不用，体验割裂，游戏里完全不做倾斜感知）。
+         默认参数是鼹鼠在玩具页试出来的值：重力 0.6、弹力 55；杆倾斜 0、绳长 100。
+         杆 + 线画在 pointer-events:none 的画布上，绝不挡点菜；只有羽毛按钮可点，
+         拨动 / 拉拽羽毛不扣分，点中羽毛才按干扰物规则扣 2 分。
+         rAF 循环只在逗猫棒可见时跑，其余时间暂停。 */
+      var WAND_N = 22, WAND_ROD_END = 8; // 杆 0..ROD_END；ROD_END 由 wandBuildRest 按杆弧占整链弧长的比例重算（见该函数），不许手猜——上次 ROD_END=13 错成绳段就是手猜的教训
+      var WAND_GRAVITY = 0.6, WAND_ELASTIC = 0.55;
+      var wandCanvas = $("wand-canvas"), wandBtn = $("wand");
+      var wandCtx = wandCanvas.getContext("2d");
+      var wandW = 0, wandH = 0, wandDPR = 1;
+      var wandPts = [], wandRest = [], wandSegRest = [], wandBendRest = [], wandRawRest = [];
+      var wandAnchor = { x: 0, y: 0 }, wandAnchorDir = { x: 0, y: -1 }, wandSegLen = 20;
+      var wandFeatherAng = Math.PI / 2;
+      var wandOn = false, wandEpoch = 0, wandRAF = null;
+      var wandGrabbing = false, wandPointer = { x: 0, y: 0, px: 0, py: 0 };
+      var wandLastInteract = 0, wandDownX = 0, wandDownY = 0, wandDownT = 0, wandMoved = 0;
+      var wandReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-        function launchPass(dir) {
-          if (epoch !== S.epoch || S.phase !== "pick") return;
-          var w = stage.clientWidth || 360;
-          var h = stage.clientHeight || 420;
-          var minY = 76;
-          var maxY = Math.max(minY + 40, h - 86);
-          var yStart = minY + Math.random() * (maxY - minY);
-          var yEnd = minY + Math.random() * (maxY - minY);
-          var dur = 5800 + Math.random() * 3200;
-          var ampY = 24 + Math.random() * 34;
-          var freqY = 1.8 + Math.random() * 2.2;
-          var phaseY = Math.random() * Math.PI * 2;
-          var ampX = 12 + Math.random() * 14;
-          var freqX = 2.4 + Math.random() * 1.8;
-          var phaseX = Math.random() * Math.PI * 2;
-          var startX = dir > 0 ? -64 : w + 10;
-          var endX = dir > 0 ? w + 10 : -64;
+      function wandMakePt(x, y) { return { x: x, y: y, px: x, py: y }; }
 
-          el.classList.add("on");
-          var startAt = null;
-          function frame(ts) {
-            if (epoch !== S.epoch || S.phase !== "pick") {
-              el.classList.remove("on");
-              flyRAF = null;
-              return;
-            }
-            if (!startAt) startAt = ts;
-            var t = (ts - startAt) / dur;
-            if (t >= 1) {
-              el.classList.remove("on");
-              flyRAF = null;
-              // 飘出屏幕后隔一小会儿随机再飘回来，持续干扰（直到本单结束或被点中）
-              nextDir = Math.random() < 0.8 ? -dir : dir;
-              flyTmo = setTimeout(function () { launchPass(nextDir); }, 900 + Math.random() * 1600);
-              return;
-            }
-            var curW = stage.clientWidth || w;
-            var curH = stage.clientHeight || h;
-            var curMaxY = Math.max(minY + 40, curH - 86);
-            var linearX = startX + t * (endX - startX);
-            var x = linearX + Math.sin(t * Math.PI * freqX + phaseX) * ampX;
-            var linearY = yStart + t * (yEnd - yStart);
-            var y = linearY + Math.sin(t * Math.PI * freqY + phaseY) * ampY;
-            var tilt = Math.cos(t * Math.PI * freqY + phaseY) * 14;
-            el.style.left = x + "px";
-            el.style.top = Math.max(minY - 8, Math.min(curMaxY, y)) + "px";
-            el.style.transform = "scaleX(" + dir + ") rotate(" + tilt.toFixed(1) + "deg)";
-            flyRAF = requestAnimationFrame(frame);
-          }
-          flyRAF = requestAnimationFrame(frame);
+      /* 静止位形（2026-12-11 鼹鼠 23:50 再纠正后定，取代 23:47 那版）：
+         23:47 版杆子横置是对的，但杆尖（0.850W）压住了猫气泡右缘、绳子
+         仍太长，羽毛垂在甜甜圈卡上把图全挡住了。鼹鼠原话：合金露出的
+         再少一点、绳子再短一点，羽毛在可乐字下方一点。
+         新几何（缺一不可）：
+         ① 合金杆横着放：杆中心高仍取手机旧框中心 y≈0.050H，杆根仍钉
+         右缘（0.990W），但杆长封顶 55px：杆根 x ＝ min(0.990W,
+         杆尖 x + 55)——杆尖锚在气泡右缘（不随 W 变）、杆根锚在
+         0.99W，宽屏上杆子会被拉长到 106px，违背“约 45–55px、不要
+         擅自加长”，上限 55px 后宽屏杆子也不超 55px，窄屏不受影响
+         （仍取 0.99W 一侧）。杆尖向左只伸到猫气泡右缘 + 8px（运行
+         时量取 #cat-say 相对 stage 的 right，见 wandBubbleRight，
+         量不到时按 0.875W 回退）。杆子因此变短（截图实测：气泡右
+         缘 312、杆尖 320、杆根 361，全长约 41px，W=365 舞台），这
+         是用户要的，不许擅自加长。六个杆关键点共线同高，杆根—杆
+         尖竖向落差 0px、与水平夹角 0°。
+         ② 绳缩短：绳从杆尖垂直垂下，红珠（链末点）停在第一排右卡菜
+         名文字底边下方 12px（运行时量取第 3 个 .dish-btn 的菜名文本
+         节点底边，见 wandRow1NameBottom）；羽毛 x 仍取 0.870W（右列
+         上方）。绳长＝杆尖到红珠的距离，不再按 0.667H 或第二排顶边定。
+         ③ 硬指标：羽毛最低点（羽尖＝红珠 y + 羽长 L，L＝56×绘图
+         scale）不得盖住第二排右卡的菜品图——运行时量取第 6 个
+         .dish-btn 的 .em 盒顶边再加 3px 得字形顶边 glyphTop（见
+         wandRow2ImgTop；.em 是 40px 字、1.05 行高，字形顶约在盒顶
+         下方 3px，上一轮的 +10px 是截图误读：甜甜圈顶部当时被白
+         羽盖住，可见棕色像素比真字形顶低），红珠 y 取
+         min(菜名底边 + 12, glyphTop - L - 3)，即羽尖至少在字形顶
+         边上方 3px；两条冲突时以后者为准。
+         上一轮按第二排顶边锚定的函数已删，不要留两套锚定逻辑打架。
+         杆 + 线画法不变（锥形合金棍沿杆点样条、细绳、杆尖连接环、
+         三片白羽 + 橘红珠子）；杆根与绳的转角处 Catmull-Rom 会带约
+         2px 的小圆角，不影响横着的观感。
+         关键点：杆段 6 个点、绳段 4 个点（杆尖之后），Catmull-Rom 保持原有结构。
+         绳段首点只在杆尖下方 30px 处——上次教训：绳首点离杆尖 223px
+         时，末段 CR 弧长 28.8px 对弦长 14.1px，杆尖处拉出 S 形摆动；
+         近点把杆尖切线幅值压到与末段弦长同量级，摆动消失。
+         ROD_END 按弧长比例重算：杆弧长 / 整链弧长 × (N-1) 四舍五入；杆与绳
+         分开按弧长重采样（杆取 ROD_END+1 个点、绳取 N-ROD_END 个点），两段
+         都在杆尖处精确收尾，所以 wandRest[ROD_END] 精确等于几何杆尖
+         （只改静止数据，活点靠杆的形状记忆与绳的距离约束收敛）。
+         绳长（截图实测 W=365 舞台）：杆尖 (320, 0.050H) 到红珠
+         (317.6, 228)；绳段先按 0.66 向杆尖收缩（见 wandComputeRest），
+         故绳原始端点取杆尖 + (红珠 - 杆尖) / 0.66，收缩后红珠精确
+         落在目标位。（数值为 365 宽截图舞台实测；实际按 W/H 与实测
+         气泡右缘、菜名底边、图顶边重算。） */
+      /* 猫气泡右缘（stage 内坐标，即画布坐标）：运行时量取 #cat-say
+         相对 stage 的 right；量不到时按 0.875W 回退（截图实测气泡右
+         缘 312 ≈ 0.855W，0.875W 是略偏右的安全回退）。 */
+      function wandBubbleRight() {
+        var stage = $("stage"), b = $("cat-say");
+        if (stage && b) {
+          var sr = stage.getBoundingClientRect(), br = b.getBoundingClientRect();
+          if (br.width > 0 && br.right > sr.left) return br.right - sr.left;
         }
-
-        flyTmo = setTimeout(function () { launchPass(nextDir); }, 700 + Math.random() * 1400);
+        return 0.875 * wandW;
       }
+      /* 第一排右卡菜名文字底边（stage 内坐标）：运行时量取 .shelf 第 3 个
+         菜品按钮（第一排右卡）里菜名文本节点（.em 之后的文本节点）的
+         底边，用 Range 量（菜名没有单独包 span，不能按元素量）；量不到
+         时按布局常量回退：行顶 130 + 列宽 / 2 + 30.5（430px 档猫行 52 /
+         篮条 46、卡片上下内边距 14/12、emoji 行 37.8、间距 7、菜名行
+         约 20.3、内容居中，截图实测 216，与回退 217 相符）。 */
+      function wandRow1NameBottom() {
+        var stage = $("stage");
+        var btns = stage ? stage.querySelectorAll(".shelf .dish-btn") : null;
+        if (btns && btns.length >= 3) {
+          var btn = btns[2], nodes = btn.childNodes, tn = null, k;
+          for (k = nodes.length - 1; k >= 0; k--) {
+            if (nodes[k].nodeType === 3 && nodes[k].textContent && nodes[k].textContent.trim()) { tn = nodes[k]; break; }
+          }
+          if (tn && document.createRange) {
+            try {
+              var rg = document.createRange();
+              rg.selectNodeContents(tn);
+              var r = rg.getBoundingClientRect();
+              var sr = stage.getBoundingClientRect();
+              if (r.height > 0) return r.bottom - sr.top;
+            } catch (e) { /* 量不到就走回退 */ }
+          }
+        }
+        var colW = (wandW - 4 - 22) / 3;
+        return 130 + colW / 2 + 30.5;
+      }
+      /* 第二排右卡菜品图顶边（stage 内坐标）：运行时量取 .shelf 第 6 个
+         菜品按钮（第二排右卡）里 .em 的盒顶边再加 3px（emoji 字形在
+         行框内的上沿留白约 3px：.em 是 40px 字、1.05 行高，行盒 42px，
+         字形顶约在盒顶下方 3px；上一轮的 +10px 是截图误读，甜甜圈顶
+         部当时被白羽盖住，可见棕色像素比真字形顶低）；
+         量不到时按布局常量回退：第二排顶边（130 + 列宽 + 11）+ 14 +
+         内容居中半余量 + 3。只用于羽尖硬指标的上限钳制。 */
+      function wandRow2ImgTop() {
+        var stage = $("stage");
+        var btns = stage ? stage.querySelectorAll(".shelf .dish-btn") : null;
+        if (btns && btns.length >= 6) {
+          var em = btns[5].querySelector ? btns[5].querySelector(".em") : null;
+          if (em) {
+            var sr = stage.getBoundingClientRect(), r = em.getBoundingClientRect();
+            if (r.height > 0) return (r.top - sr.top) + 3;
+          }
+        }
+        var colW = (wandW - 4 - 22) / 3;
+        var slack = (colW - 26) - (37.8 + 7 + 20.3);
+        return 130 + colW + 11 + 14 + slack / 2 + 3;
+      }
+      /* 羽长 L：与 wandDraw 里三片白羽的绘图 scale 同口径（最长一片
+         len＝L、竖直向下时羽尖在红珠下方 L 处，另加约 2px 描边）。 */
+      function wandFeatherLen() {
+        var scale = Math.max(0.8, Math.min(1.15, Math.min(wandW, wandH) / 430));
+        return 56 * scale;
+      }
+      function wandBuildRest() {
+        var W = wandW, H = wandH;
+        var rodY = 0.050 * H; // 横杆中心高：手机旧框中心（旧框 y 13–49，中心约 31）
+        var tipX = wandBubbleRight() + 16; // 杆尖只伸到气泡右缘 + 16px（离对话框远一点，2026-12-12 鼹鼠定）
+        var rootX = Math.min(0.995 * W - 4, tipX + 43); // 杆根钉右缘内收 4px，杆长封顶 43px（宽屏不拉长）
+        var featherX = 0.870 * W; // 羽毛 x：右列上方
+        // 红珠静止位：第一排右卡菜名底边下方 12px，但羽尖不得盖住第二排
+        // 右卡菜品图——以后者为准向上钳制（羽尖至少在字形顶边上方 3px）。
+        var featherLen = wandFeatherLen();
+        var featherY = Math.min(wandRow1NameBottom() + 12, wandRow2ImgTop() - featherLen - 3);
+        // 绳原始端点：收缩 0.66 后精确落到羽毛静止位（见 wandComputeRest）
+        var rawEndX = tipX + (featherX - tipX) / 0.66;
+        var rawEndY = rodY + (featherY - rodY) / 0.66;
+        var rodSpan = rootX - tipX;
+        var keys = [
+          [rootX, rodY],
+          [rootX - rodSpan * 0.2, rodY],
+          [rootX - rodSpan * 0.4, rodY],
+          [rootX - rodSpan * 0.6, rodY],
+          [rootX - rodSpan * 0.8, rodY],
+          [tipX, rodY],
+          [tipX, rodY + 30],
+          [tipX + (rawEndX - tipX) * 0.45, rodY + (rawEndY - rodY) * 0.45],
+          [tipX + (rawEndX - tipX) * 0.75, rodY + (rawEndY - rodY) * 0.75],
+          [rawEndX, rawEndY]
+        ];
+        var rodKeys = 6; // 前 6 个点是杆，杆尖是第 6 个（下标 5）
+        var dense = [];
+        var tipDenseIdx = -1;
+        var p0, p1, p2, p3, t, i, j;
+        for (i = 0; i < keys.length - 1; i++) {
+          p0 = keys[Math.max(0, i - 1)];
+          p1 = keys[i];
+          p2 = keys[i + 1];
+          p3 = keys[Math.min(keys.length - 1, i + 2)];
+          for (j = 0; j < 24; j++) {
+            if (i === rodKeys - 1 && j === 0) tipDenseIdx = dense.length;
+            t = j / 24;
+            var t2 = t * t, t3 = t2 * t;
+            dense.push([
+              0.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
+              0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3)
+            ]);
+          }
+        }
+        dense.push(keys[keys.length - 1].slice());
+        var cum = [0];
+        for (i = 1; i < dense.length; i++) {
+          var dx = dense[i][0] - dense[i - 1][0];
+          var dy = dense[i][1] - dense[i - 1][1];
+          cum.push(cum[i - 1] + Math.sqrt(dx * dx + dy * dy));
+        }
+        var total = cum[cum.length - 1];
+        var rodLen = cum[tipDenseIdx];
+        // 杆弧占整链的比例 → ROD_END；大了会让合金渗进绳子，小了杆尖就不是杆
+        WAND_ROD_END = Math.max(1, Math.min(WAND_N - 2, Math.round(rodLen / total * (WAND_N - 1))));
+        var strLen = total - rodLen;
+        wandSegLen = rodLen / WAND_ROD_END; // 杆段弧长（只用于钉住 1 号点）
+        // 在同一条密化曲线上分两段取点：杆段 [0, rodLen]、绳段 [rodLen, total]，
+        // 每段内部等弧长；杆段末点与绳段首点都是弧长 rodLen 处的杆尖本身
+        var out = [];
+        var seg = 1;
+        function at(target) {
+          while (seg < cum.length - 1 && cum[seg] < target) seg++;
+          var span = cum[seg] - cum[seg - 1] || 1;
+          var f = (target - cum[seg - 1]) / span;
+          return [
+            dense[seg - 1][0] + (dense[seg][0] - dense[seg - 1][0]) * f,
+            dense[seg - 1][1] + (dense[seg][1] - dense[seg - 1][1]) * f
+          ];
+        }
+        for (i = 0; i <= WAND_ROD_END; i++) out.push(at(rodLen * i / WAND_ROD_END));
+        for (i = 1; i < WAND_N - WAND_ROD_END; i++) out.push(at(rodLen + strLen * i / (WAND_N - WAND_ROD_END - 1)));
+        return out;
+      }
+
+      /* 绳段按 0.66 向杆尖收缩（玩具页缩短三分之一后的长度，stringPct=100），
+         杆倾斜 0（不旋转）。只改静止数据，活点靠杆的形状记忆与绳的距离约束收敛。 */
+      function wandComputeRest() {
+        var ax = wandRawRest[0][0], ay = wandRawRest[0][1];
+        var tip = wandRawRest[WAND_ROD_END];
+        var eff = 0.66;
+        wandRest = wandRawRest.map(function (p, idx) {
+          var x = p[0], y = p[1];
+          if (idx > WAND_ROD_END) {
+            x = tip[0] + (x - tip[0]) * eff;
+            y = tip[1] + (y - tip[1]) * eff;
+          }
+          return [x, y];
+        });
+        wandSegRest = [];
+        wandBendRest = [];
+        for (var sj = 0; sj < WAND_N - 1; sj++) {
+          var sdx = wandRest[sj + 1][0] - wandRest[sj][0];
+          var sdy = wandRest[sj + 1][1] - wandRest[sj][1];
+          wandSegRest.push(Math.sqrt(sdx * sdx + sdy * sdy));
+          if (sj < WAND_N - 2) {
+            var bdx = wandRest[sj + 2][0] - wandRest[sj][0];
+            var bdy = wandRest[sj + 2][1] - wandRest[sj][1];
+            wandBendRest.push(Math.sqrt(bdx * bdx + bdy * bdy));
+          }
+        }
+        wandAnchor.x = wandRest[0][0];
+        wandAnchor.y = wandRest[0][1];
+        var dx = wandRest[1][0] - wandRest[0][0];
+        var dy = wandRest[1][1] - wandRest[0][1];
+        var m = Math.sqrt(dx * dx + dy * dy) || 1;
+        wandAnchorDir.x = dx / m;
+        wandAnchorDir.y = dy / m;
+      }
+
+      function wandResetChain() {
+        wandRawRest = wandBuildRest();
+        wandComputeRest();
+        wandPts = wandRest.map(function (p) { return wandMakePt(p[0], p[1]); });
+        wandFeatherAng = Math.PI / 2;
+      }
+
+      function wandSatisfy(a, b, rest, stiff, pinA, pinB) {
+        var dx = b.x - a.x, dy = b.y - a.y;
+        var d = Math.sqrt(dx * dx + dy * dy) || 0.0001;
+        var diff = (d - rest) / d * stiff;
+        var wa = pinA ? 0 : (pinB ? 1 : 0.5);
+        var wb = pinB ? 0 : (pinA ? 1 : 0.5);
+        a.x += dx * diff * wa;
+        a.y += dy * diff * wa;
+        b.x -= dx * diff * wb;
+        b.y -= dy * diff * wb;
+      }
+
+      function wandStep(now) {
+        var g = 0.55 * WAND_GRAVITY; // 重力恒为正下方
+        var damp = 0.972 + WAND_ELASTIC * 0.022;
+        var fullIters = 6;
+        var rodIters = 8 + Math.round(WAND_ELASTIC * 6);
+        var idle = now - wandLastInteract > 2600 && !wandGrabbing;
+        var windAmp = wandReduced ? 0.012 : 0.045;
+        var sub;
+        for (sub = 0; sub < 2; sub++) {
+          var i, p;
+          for (i = 2; i < WAND_N; i++) {
+            p = wandPts[i];
+            var pdamp = i <= WAND_ROD_END ? 0.84 : damp;
+            var vx = (p.x - p.px) * pdamp;
+            var vy = (p.y - p.py) * pdamp;
+            p.px = p.x;
+            p.py = p.y;
+            p.x += vx;
+            p.y += vy + g * 0.5;
+            if (i <= WAND_ROD_END && wandRest[i]) {
+              var kShape = 0.52 - 0.27 * (i / WAND_ROD_END);
+              p.x += (wandRest[i][0] - p.x) * kShape;
+              p.y += (wandRest[i][1] - p.y) * kShape;
+            }
+            if (idle && i > WAND_ROD_END) {
+              var wgt = (i - WAND_ROD_END) / (WAND_N - WAND_ROD_END);
+              p.x += Math.sin(now * 0.0016 + i * 0.35) * windAmp * wgt;
+              p.x += Math.sin(now * 0.0041 + i * 0.8) * windAmp * 0.4 * wgt;
+            }
+          }
+          if (wandGrabbing) {
+            var end = wandPts[WAND_N - 1];
+            end.x = wandPointer.x;
+            end.y = wandPointer.y;
+            end.px = wandPointer.px;
+            end.py = wandPointer.py;
+            var prev = wandPts[WAND_N - 2];
+            prev.x += (wandPointer.x - prev.x) * 0.35;
+            prev.y += (wandPointer.y - prev.y) * 0.35;
+          }
+          wandPts[0].x = wandAnchor.x; wandPts[0].y = wandAnchor.y;
+          wandPts[0].px = wandAnchor.x; wandPts[0].py = wandAnchor.y;
+          wandPts[1].x = wandAnchor.x + wandAnchorDir.x * wandSegLen;
+          wandPts[1].y = wandAnchor.y + wandAnchorDir.y * wandSegLen;
+          wandPts[1].px = wandPts[1].x; wandPts[1].py = wandPts[1].y;
+          for (var it = 0; it < fullIters; it++) {
+            for (i = 0; i < WAND_N - 1; i++) {
+              var stiff = i < WAND_ROD_END ? 1.0 : 0.55 + WAND_ELASTIC * 0.2;
+              wandSatisfy(wandPts[i], wandPts[i + 1], wandSegRest[i], stiff, i <= 1, false);
+            }
+            wandPts[0].x = wandAnchor.x; wandPts[0].y = wandAnchor.y;
+            wandPts[1].x = wandAnchor.x + wandAnchorDir.x * wandSegLen;
+            wandPts[1].y = wandAnchor.y + wandAnchorDir.y * wandSegLen;
+          }
+          for (it = 0; it < rodIters; it++) {
+            for (i = 0; i < WAND_ROD_END; i++) {
+              wandSatisfy(wandPts[i], wandPts[i + 1], wandSegRest[i], 1.0, i <= 1, false);
+            }
+            for (i = 0; i < WAND_ROD_END - 1; i++) {
+              wandSatisfy(wandPts[i], wandPts[i + 2], wandBendRest[i], 0.85, i <= 1, false);
+            }
+            wandPts[0].x = wandAnchor.x; wandPts[0].y = wandAnchor.y;
+            wandPts[1].x = wandAnchor.x + wandAnchorDir.x * wandSegLen;
+            wandPts[1].y = wandAnchor.y + wandAnchorDir.y * wandSegLen;
+          }
+          for (i = 2; i < WAND_N; i++) {
+            p = wandPts[i];
+            if (p.x < 4) p.x = 4;
+            if (p.x > wandW - 4) p.x = wandW - 4;
+            if (p.y < 4) p.y = 4;
+            if (p.y > wandH - 6) p.y = wandH - 6;
+          }
+        }
+        var a = wandPts[WAND_N - 2], b = wandPts[WAND_N - 1];
+        var target = Math.atan2(b.y - a.y, b.x - a.x);
+        var diff = target - wandFeatherAng;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        wandFeatherAng += diff * 0.14;
+      }
+
+      /* 画法与玩具页完全一致：杆是沿杆点样条的渐细填充多边形，线是细线，
+         杆尖一个连接环，末端三片白羽 + 橘红珠子。 */
+      function wandDrawFeather(len, wid) {
+        var ctx = wandCtx;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(wid, len * 0.25, wid * 0.82, len * 0.68, 0, len);
+        ctx.bezierCurveTo(-wid * 0.82, len * 0.68, -wid, len * 0.25, 0, 0);
+        ctx.closePath();
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "#26222a";
+        ctx.lineJoin = "round";
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(0, 4);
+        ctx.lineTo(0, len - 6);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#26222a";
+        ctx.stroke();
+        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = "rgba(38,34,42,0.5)";
+        var ts = [0.3, 0.48, 0.66];
+        for (var i = 0; i < ts.length; i++) {
+          var y = len * ts[i];
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(wid * 0.55, y - len * 0.13);
+          ctx.moveTo(0, y);
+          ctx.lineTo(-wid * 0.55, y - len * 0.13);
+          ctx.stroke();
+        }
+      }
+
+      function wandDraw() {
+        var ctx = wandCtx;
+        ctx.clearRect(0, 0, wandW, wandH);
+        var i;
+        var rodPts = [];
+        for (i = 0; i <= WAND_ROD_END; i++) rodPts.push(wandPts[i]);
+        var smooth = [];
+        for (i = 0; i < rodPts.length - 1; i++) {
+          var q0 = rodPts[Math.max(0, i - 1)];
+          var q1 = rodPts[i];
+          var q2 = rodPts[i + 1];
+          var q3 = rodPts[Math.min(rodPts.length - 1, i + 2)];
+          for (var s = 0; s < 6; s++) {
+            var t = s / 6, t2 = t * t, t3 = t2 * t;
+            smooth.push({
+              x: 0.5 * ((2 * q1.x) + (-q0.x + q2.x) * t + (2 * q0.x - 5 * q1.x + 4 * q2.x - q3.x) * t2 + (-q0.x + 3 * q1.x - 3 * q2.x + q3.x) * t3),
+              y: 0.5 * ((2 * q1.y) + (-q0.y + q2.y) * t + (2 * q0.y - 5 * q1.y + 4 * q2.y - q3.y) * t2 + (-q0.y + 3 * q1.y - 3 * q2.y + q3.y) * t3),
+              f: (i + t) / WAND_ROD_END
+            });
+          }
+        }
+        smooth.push({ x: rodPts[WAND_ROD_END].x, y: rodPts[WAND_ROD_END].y, f: 1 });
+        /* 杆身画法（2026-12-12 鼹鼠定）：白底黑描边，与羽毛/猫脸同一套
+           线条语言——旧版纯黑渐细楔形读成老鼠尾巴。沿样条双层描边：
+           黑层总宽 12.4、白芯 6.4，单侧描边 3px 同羽毛；中心线两端各
+           收回帽半径 6.2px，视觉总长与左端外缘仍落在杆根→杆尖锚点。 */
+        var arc = [0];
+        for (i = 1; i < smooth.length; i++) {
+          var adx = smooth[i].x - smooth[i - 1].x, ady = smooth[i].y - smooth[i - 1].y;
+          arc.push(arc[i - 1] + Math.sqrt(adx * adx + ady * ady));
+        }
+        var rodArc = arc[arc.length - 1];
+        function rodPointAt(d) {
+          d = Math.max(0, Math.min(rodArc, d));
+          var k = 1;
+          while (k < arc.length - 1 && arc[k] < d) k++;
+          var span = arc[k] - arc[k - 1] || 1;
+          var f = (d - arc[k - 1]) / span;
+          return {
+            x: smooth[k - 1].x + (smooth[k].x - smooth[k - 1].x) * f,
+            y: smooth[k - 1].y + (smooth[k].y - smooth[k - 1].y) * f,
+            dx: smooth[k].x - smooth[k - 1].x,
+            dy: smooth[k].y - smooth[k - 1].y
+          };
+        }
+        var trim = Math.min(6.2, rodArc / 2);
+        var rodLine = [rodPointAt(trim)];
+        for (i = 0; i < smooth.length; i++) {
+          if (arc[i] > trim && arc[i] < rodArc - trim) rodLine.push(smooth[i]);
+        }
+        rodLine.push(rodPointAt(rodArc - trim));
+        function strokeRod(width, color) {
+          ctx.beginPath();
+          ctx.moveTo(rodLine[0].x, rodLine[0].y);
+          for (var j = 1; j < rodLine.length; j++) ctx.lineTo(rodLine[j].x, rodLine[j].y);
+          ctx.lineWidth = width;
+          ctx.strokeStyle = color;
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          ctx.stroke();
+        }
+        strokeRod(12.4, "#26222a");
+        strokeRod(6.4, "#ffffff");
+        /* 握柄缠带：右段弧长 13/21px 处两道斜黑线，读作手柄不是尾巴 */
+        var bands = [13, 21];
+        for (i = 0; i < bands.length; i++) {
+          if (bands[i] > rodArc - 8) continue;
+          var bp = rodPointAt(bands[i]);
+          var bm = Math.sqrt(bp.dx * bp.dx + bp.dy * bp.dy) || 1;
+          var tx = bp.dx / bm, ty = bp.dy / bm;
+          var nx2 = -ty, ny2 = tx;
+          ctx.beginPath();
+          ctx.moveTo(bp.x + nx2 * 3.2 - tx * 2.2, bp.y + ny2 * 3.2 - ty * 2.2);
+          ctx.lineTo(bp.x - nx2 * 3.2 + tx * 2.2, bp.y - ny2 * 3.2 + ty * 2.2);
+          ctx.lineWidth = 2.4;
+          ctx.strokeStyle = "#26222a";
+          ctx.lineCap = "round";
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.moveTo(wandPts[WAND_ROD_END].x, wandPts[WAND_ROD_END].y);
+        for (i = WAND_ROD_END + 1; i < WAND_N; i++) {
+          var mx = (wandPts[i].x + wandPts[i - 1].x) / 2;
+          var my = (wandPts[i].y + wandPts[i - 1].y) / 2;
+          if (i === WAND_ROD_END + 1) ctx.lineTo(wandPts[i].x, wandPts[i].y);
+          else ctx.quadraticCurveTo(wandPts[i - 1].x, wandPts[i - 1].y, mx, my);
+        }
+        ctx.lineTo(wandPts[WAND_N - 1].x, wandPts[WAND_N - 1].y);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = "#3a3644";
+        ctx.lineCap = "round";
+        ctx.stroke();
+        /* 杆尖小黑环：绳系在环上（旧版是实心黑点） */
+        ctx.beginPath();
+        ctx.arc(wandPts[WAND_ROD_END].x, wandPts[WAND_ROD_END].y, 3, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        ctx.lineWidth = 2.8;
+        ctx.strokeStyle = "#26222a";
+        ctx.stroke();
+        var end = wandPts[WAND_N - 1];
+        var scale = Math.max(0.8, Math.min(1.15, Math.min(wandW, wandH) / 430));
+        var L = 56 * scale;
+        ctx.save();
+        ctx.translate(end.x, end.y);
+        var baseRot = wandFeatherAng - Math.PI / 2;
+        var fans = [
+          { rot: -0.42, len: L * 0.9, wid: 15 * scale },
+          { rot: 0.4, len: L * 0.96, wid: 16 * scale },
+          { rot: 0.0, len: L, wid: 17 * scale }
+        ];
+        for (i = 0; i < fans.length; i++) {
+          ctx.save();
+          ctx.rotate(baseRot + fans[i].rot);
+          wandDrawFeather(fans[i].len, fans[i].wid);
+          ctx.restore();
+        }
+        ctx.restore();
+        ctx.beginPath();
+        ctx.arc(end.x, end.y, 7 * scale, 0, Math.PI * 2);
+        ctx.fillStyle = "#ff5a3c";
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = "#26222a";
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(end.x - 2.2 * scale, end.y - 2.4 * scale, 2 * scale, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        ctx.fill();
+      }
+
+      function wandSize() {
+        var stage = $("stage");
+        wandDPR = Math.min(2, window.devicePixelRatio || 1);
+        wandW = stage.clientWidth || 360;
+        wandH = stage.clientHeight || 430;
+        wandCanvas.width = Math.round(wandW * wandDPR);
+        wandCanvas.height = Math.round(wandH * wandDPR);
+        wandCtx.setTransform(wandDPR, 0, 0, wandDPR, 0, 0);
+      }
+
+      function wandFrame(ts) {
+        if (!wandOn || !S || wandEpoch !== S.epoch || S.phase !== "pick") {
+          wandRAF = null;
+          return;
+        }
+        wandStep(ts);
+        wandDraw();
+        var end = wandPts[WAND_N - 1];
+        wandBtn.style.left = end.x + "px";
+        wandBtn.style.top = end.y + "px";
+        wandRAF = requestAnimationFrame(wandFrame);
+      }
+
+      function startWand(epoch) {
+        wandEpoch = epoch;
+        wandSize();
+        wandResetChain();
+        wandLastInteract = performance.now();
+        wandOn = true;
+        wandCanvas.classList.add("on");
+        wandBtn.classList.add("on");
+        if (wandRAF) cancelAnimationFrame(wandRAF);
+        wandRAF = requestAnimationFrame(wandFrame);
+      }
+
+      function hideWand() {
+        wandOn = false;
+        wandGrabbing = false;
+        if (wandRAF) { cancelAnimationFrame(wandRAF); wandRAF = null; }
+        wandCanvas.classList.remove("on");
+        wandBtn.classList.remove("on");
+        wandBtn.classList.remove("grabbing");
+      }
+
+      /* 抓羽毛：指针按下即抓（命中区就是羽毛本身），移动拨动 / 下拉，
+         松手按末次移动速度甩出去；只点一下（几乎没移动）才算点中扣分，
+         拨动 / 拉拽不扣分。 */
+      function wandToLocal(e) {
+        var r = wandCanvas.getBoundingClientRect();
+        return { x: e.clientX - r.left, y: e.clientY - r.top };
+      }
+      wandBtn.addEventListener("pointerdown", function (e) {
+        if (!wandOn || !S || S.phase !== "pick") return;
+        var p = wandToLocal(e);
+        wandGrabbing = true;
+        wandBtn.classList.add("grabbing");
+        try { wandBtn.setPointerCapture(e.pointerId); } catch (err) {}
+        wandPointer.x = wandPointer.px = p.x;
+        wandPointer.y = wandPointer.py = p.y;
+        wandDownX = p.x; wandDownY = p.y;
+        wandDownT = performance.now(); wandMoved = 0;
+        wandLastInteract = performance.now();
+        e.preventDefault();
+      });
+      wandBtn.addEventListener("pointermove", function (e) {
+        if (!wandGrabbing) return;
+        var p = wandToLocal(e);
+        wandPointer.px = wandPointer.x;
+        wandPointer.py = wandPointer.y;
+        wandPointer.x = p.x;
+        wandPointer.y = p.y;
+        wandMoved = Math.max(wandMoved, Math.abs(p.x - wandDownX) + Math.abs(p.y - wandDownY));
+        wandLastInteract = performance.now();
+        e.preventDefault();
+      });
+      function wandEndGrab(e, isTap) {
+        if (!wandGrabbing) return;
+        wandGrabbing = false;
+        wandBtn.classList.remove("grabbing");
+        var vx = wandPointer.x - wandPointer.px;
+        var vy = wandPointer.y - wandPointer.py;
+        var cap = 34;
+        vx = Math.max(-cap, Math.min(cap, vx));
+        vy = Math.max(-cap, Math.min(cap, vy));
+        for (var i = WAND_N - 3; i < WAND_N; i++) {
+          var wgt = (i - (WAND_N - 4)) / 3;
+          wandPts[i].px = wandPts[i].x - vx * wgt;
+          wandPts[i].py = wandPts[i].y - vy * wgt;
+        }
+        wandLastInteract = performance.now();
+        if (isTap && wandMoved < 10 && performance.now() - wandDownT < 400) {
+          hitDistraction("wand");
+        }
+      }
+      wandBtn.addEventListener("pointerup", function (e) { wandEndGrab(e, true); });
+      wandBtn.addEventListener("pointercancel", function (e) { wandEndGrab(e, false); });
+
+      /* 舞台尺寸变化时重算静止位形（只在可见且没被抓着时，避免打断拖拽）。 */
+      if (window.ResizeObserver) {
+        new ResizeObserver(function () {
+          if (!wandOn || wandGrabbing) return;
+          wandSize();
+          wandResetChain();
+        }).observe($("stage"));
+      } else {
+        window.addEventListener("resize", function () {
+          if (!wandOn || wandGrabbing) return;
+          wandSize();
+          wandResetChain();
+        });
+      }
+
       function startPhone(epoch) {
         var el = $("phone");
         el.classList.add("on");
@@ -1752,24 +2317,26 @@
         S.orderDistracts++;
         S.distract++;
         sndBad();
-        floatMinus("−" + DISTRACT_PENALTY, $(kind === "butterfly" ? "butterfly" : "phone"));
-        if (kind === "butterfly") {
-          toast("别追羽毛！");
-          setCat(moodFace(), "羽毛别看，盯住单子！");
-          $("butterfly").classList.remove("on");
-          if (flyRAF) { cancelAnimationFrame(flyRAF); flyRAF = null; }
-          if (flyTmo) { clearTimeout(flyTmo); flyTmo = null; }
+        floatMinus("−" + DISTRACT_PENALTY, $(kind === "wand" ? "wand" : "phone"));
+        if (kind === "wand") {
+          toast("别追逗猫棒！");
+          setCat(moodFace(), "逗猫棒别看，盯住单子！");
+          hideWand();
         } else {
           toast("📱 手机响也别看！");
           setCat(moodFace(), "手机放下，客人等着！");
-          // 和羽毛一样：点中一次就消失，一单只扣这一次
+          // 和逗猫棒一样：点中一次就消失，一单只扣这一次
           $("phone").classList.remove("on", "buzzing");
           if (buzzInt) { clearInterval(buzzInt); buzzInt = null; }
           if (buzzTmo) { clearTimeout(buzzTmo); buzzTmo = null; }
         }
       }
-      $("butterfly").addEventListener("click", function () { hitDistraction("butterfly"); });
-      $("phone").addEventListener("click", function () { hitDistraction("phone"); });
+      // 手机住在每单重建的配餐篮条里，元素会被销毁重建，一次性绑定会丢；
+      // 改挂在 #stage 上委托，命中 #phone（按钮本体或角标）才触发。
+      $("stage").addEventListener("click", function (ev) {
+        var t = ev.target && ev.target.closest ? ev.target.closest("#phone") : null;
+        if (t) hitDistraction("phone");
+      });
 
       /* ================= 订单流程 ================= */
       function ticketHTML(list, newName) {
@@ -1788,7 +2355,7 @@
         S.picked = [];
         S.wrongTaps = 0;
         S.orderDistracts = 0;
-        S.orderDistractHits = { butterfly: false, phone: false };
+        S.orderDistractHits = { wand: false, phone: false };
         S.phase = "memorize";
         updateHUD();
         setCat(moodFace(), S.count === 8 ? "记住8样，全对超额送20分！" : "记住这 " + S.count + " 样！");
@@ -1797,7 +2364,7 @@
           "<p class=\"phase-tip\">订单马上收起，记在脑子里！</p>" +
           "<button class=\"btn-sub\" id=\"btn-memorized\" type=\"button\"><span>我记住了</span><svg class=\"sub-ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#FFFFFF\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><polyline points=\"5 12.5 10 17.5 19.5 7\"/></svg></button>";
         var secs = 2.2 + S.count * 0.75;
-        runTimer(secs, "⏳ 记忆时间剩", function () { afterMemorize(epoch); }, epoch);
+        runTimer(secs, function () { afterMemorize(epoch); }, epoch);
         $("btn-memorized").addEventListener("click", function () {
           if (epoch !== S.epoch) return;
           this.disabled = true; // 点过就锁，防连点把改单触发两次
@@ -1832,15 +2399,15 @@
           "</span> 不要了，换成 <span class=\"new\">" + newDish.em + " " + newDish.name + "</span>！</div>" +
           ticketHTML(S.target, newDish.name) +
           "<p class=\"phase-tip\">按最新的来！</p>";
-        runTimer(3.4, "⏳ 改单确认剩", function () { startPick(epoch); }, epoch);
+        runTimer(3.4, function () { startPick(epoch); }, epoch);
       }
 
       function startPick(epoch) {
         if (epoch !== S.epoch || S.phase === "pick" || S.phase === "done") return;
         S.phase = "pick";
         stopTimer();
-        // 干扰提醒只在配餐开场由猫交代一次（羽毛只在配餐出现，记忆/改单不说）
-        setCat(moodFace(), "开始配餐！别理羽毛和手机！");
+        // 干扰提醒只在配餐开场由猫交代一次（逗猫棒只在配餐出现，记忆/改单不说）
+        setCat(moodFace(), "开始配餐！别理逗猫棒和手机！");
         // 货架：目标菜 + 同池填充菜补足洗牌。7 样及以下 9 格（3×3）；
         // 8 样（仅困难）扩到 12 格（3 列 × 4 排，8 目标 + 4 填充），
         // 不然 9 格里只剩 1 个填充，乱点都容易点对、排除法就回来了。
@@ -1856,7 +2423,7 @@
             "<span class=\"em\">" + d.em + "</span>" + d.name + "</button>";
         }).join("");
         $("phase-area").innerHTML =
-          "<div class=\"tray" + (S.target.length >= 8 ? " tray-8" : "") + "\"><span class=\"tray-label\">🧺 配餐篮 0/" + S.target.length + "</span><span id=\"tray-slots\">" + slots + "</span></div>" +
+          "<div class=\"tray" + (S.target.length >= 8 ? " tray-8" : "") + "\"><button class=\"phone\" id=\"phone\" type=\"button\" aria-label=\"手机（别点它）\">📱<span class=\"dot\">99+</span></button><span class=\"tray-label\">配餐篮 0/" + S.target.length + "</span><span id=\"tray-slots\">" + slots + "</span></div>" +
           "<div class=\"shelf" + (shelfSize === SHELF_SIZE_8 ? " shelf-12" : "") + "\" id=\"shelf\">" + btns + "</div>";
 
         var shelfEl = $("shelf");
@@ -1864,9 +2431,9 @@
         for (var i = 0; i < buttons.length; i++) {
           buttons[i].addEventListener("click", onDishTap);
         }
-        startButterfly(epoch);
+        startWand(epoch);
         startPhone(epoch);
-        runTimer(PICK_SECONDS, "⏰ 配餐剩", function () { finishOrder(false, epoch); }, epoch);
+        runTimer(PICK_SECONDS, function () { finishOrder(false, epoch); }, epoch);
       }
 
       function onDishTap(ev) {
@@ -1913,7 +2480,7 @@
         }
         tray.innerHTML = html;
         var label = document.querySelector(".tray .tray-label");
-        if (label) label.textContent = "🧺 配餐篮 " + S.picked.length + "/" + S.target.length;
+        if (label) label.textContent = "配餐篮 " + S.picked.length + "/" + S.target.length;
       }
 
       function finishOrder(success, epoch) {
@@ -2365,14 +2932,9 @@
       }
 
       /* ================= 按钮 ================= */
-      /* 开局的庆祝提示：只是提示、点不动，点它文字摆一下就够了，
-         不放彩带、不改文字，连点每次都摆。 */
-      $("btn-confetti-hint").addEventListener("click", function () {
-        var btn = $("btn-confetti-hint");
-        btn.classList.remove("swing");
-        void btn.offsetWidth; // 重启动画，连点每次都摆
-        btn.classList.add("swing");
-      });
+      /* （2026-12-11 鼹鼠定：首屏「90 分以上」提示先下掉，HTML 元素与
+         原先这里的点击摆动处理已一并移除；样式保留在 index.html 里，
+         恢复时 HTML 元素与点击处理要一起加回来。） */
       /* 店长暗号：连点 8 下「不宣称改善 ADHD」那行小字，直接预览 90 分以上的
          庆祝结算页，不用真打到 90 分。界面上不留任何提示，普通玩家点不到这里；
          预览走的是和真结算同一条 endGame()，看到的就是真打到时的样子。 */
