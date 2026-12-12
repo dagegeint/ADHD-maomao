@@ -2119,29 +2119,48 @@
         }
         strokeRod(12.4, "#26222a");
         strokeRod(6.4, "#ffffff");
-        /* 握柄缠带：右段弧长 13/21px 处两道斜黑线，读作手柄不是尾巴 */
-        var bands = [13, 21];
-        for (i = 0; i < bands.length; i++) {
-          if (bands[i] > rodArc - 8) continue;
-          var bp = rodPointAt(bands[i]);
-          var bm = Math.sqrt(bp.dx * bp.dx + bp.dy * bp.dy) || 1;
-          var tx = bp.dx / bm, ty = bp.dy / bm;
-          var nx2 = -ty, ny2 = tx;
-          ctx.beginPath();
-          ctx.moveTo(bp.x + nx2 * 3.2 - tx * 2.2, bp.y + ny2 * 3.2 - ty * 2.2);
-          ctx.lineTo(bp.x - nx2 * 3.2 + tx * 2.2, bp.y - ny2 * 3.2 + ty * 2.2);
-          ctx.lineWidth = 2.4;
-          ctx.strokeStyle = "#26222a";
-          ctx.lineCap = "round";
-          ctx.stroke();
+        /* 握柄：右段约 45% 整段墨黑、斜切分界（2026-12-12 鼹鼠定；
+           原两道缠带细线拽动时弧长变化会消失，已删）。分界按弧长比例
+           定位，弯曲时跟着杆走。多边形沿杆轮廓走：根部半宽按圆帽
+           圆方程收分，不探出杆身。 */
+        var gripEnd = rodArc * 0.45;
+        var gripPts = [];
+        for (i = 0; i < smooth.length; i++) {
+          if (arc[i] < gripEnd) gripPts.push({ p: smooth[i], d: arc[i] });
+        }
+        gripPts.push({ p: rodPointAt(gripEnd), d: gripEnd });
+        var gLeft = [], gRight = [];
+        for (i = 0; i < gripPts.length; i++) {
+          var gp = gripPts[i].p, gd = gripPts[i].d;
+          var gpn = gripPts[Math.min(i + 1, gripPts.length - 1)].p;
+          var gpp = gripPts[Math.max(i - 1, 0)].p;
+          var gdx = gpn.x - gpp.x, gdy = gpn.y - gpp.y;
+          var gm = Math.sqrt(gdx * gdx + gdy * gdy) || 1;
+          var gnx = -gdy / gm, gny = gdx / gm;
+          var gtx = gdx / gm, gty = gdy / gm;
+          var ghw = gd >= 6.2 ? 6.2 : Math.sqrt(Math.max(0, 6.2 * 6.2 - (6.2 - gd) * (6.2 - gd)));
+          var slant = (i === gripPts.length - 1) ? 3 : 0;
+          gLeft.push([gp.x + gnx * ghw + gtx * slant, gp.y + gny * ghw + gty * slant]);
+          gRight.push([gp.x - gnx * ghw - gtx * slant, gp.y - gny * ghw - gty * slant]);
         }
         ctx.beginPath();
-        ctx.moveTo(wandPts[WAND_ROD_END].x, wandPts[WAND_ROD_END].y);
+        ctx.moveTo(gLeft[0][0], gLeft[0][1]);
+        for (i = 1; i < gLeft.length; i++) ctx.lineTo(gLeft[i][0], gLeft[i][1]);
+        for (i = gRight.length - 1; i >= 0; i--) ctx.lineTo(gRight[i][0], gRight[i][1]);
+        ctx.closePath();
+        ctx.fillStyle = "#26222a";
+        ctx.fill();
+        /* 绳从杆尖小黑环外缘起笔（距杆尖 3px）、第一段起全程二次曲线，
+           不再像根针直插进杆身（2026-12-12 鼹鼠报修） */
+        var tipPt = wandPts[WAND_ROD_END], nxtPt = wandPts[WAND_ROD_END + 1];
+        var rdx = nxtPt.x - tipPt.x, rdy = nxtPt.y - tipPt.y;
+        var rm = Math.sqrt(rdx * rdx + rdy * rdy) || 1;
+        ctx.beginPath();
+        ctx.moveTo(tipPt.x + rdx / rm * 3, tipPt.y + rdy / rm * 3);
         for (i = WAND_ROD_END + 1; i < WAND_N; i++) {
-          var mx = (wandPts[i].x + wandPts[i - 1].x) / 2;
-          var my = (wandPts[i].y + wandPts[i - 1].y) / 2;
-          if (i === WAND_ROD_END + 1) ctx.lineTo(wandPts[i].x, wandPts[i].y);
-          else ctx.quadraticCurveTo(wandPts[i - 1].x, wandPts[i - 1].y, mx, my);
+          ctx.quadraticCurveTo(wandPts[i].x, wandPts[i].y,
+            i === WAND_N - 1 ? wandPts[i].x : (wandPts[i].x + wandPts[i + 1].x) / 2,
+            i === WAND_N - 1 ? wandPts[i].y : (wandPts[i].y + wandPts[i + 1].y) / 2);
         }
         ctx.lineTo(wandPts[WAND_N - 1].x, wandPts[WAND_N - 1].y);
         ctx.lineWidth = 2;
